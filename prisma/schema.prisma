@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  password  String   // hashed
+  orders    Order[]
+  createdAt DateTime @default(now())
+}
+
+
+
+model Product {
+  id          Int            @id @default(autoincrement())
+  sku         String         @unique
+  name        String
+  slug        String         @unique
+  description String?
+  priceCents  Int
+  currency    String         @default("USD")
+  inventory   Int            @default(0)
+  published   Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  // relations
+  images      ProductImage[]
+  categories  Category[]     @relation("ProductCategories")
+}
+
+model ProductImage {
+  id        Int      @id @default(autoincrement())
+  url       String
+  product   Product  @relation(fields: [productId], references: [id])
+  productId Int
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String
+  slug     String    @unique
+  products Product[] @relation("ProductCategories")
+}
+
+
+model Order {
+  id           Int        @id @default(autoincrement())
+  user         User?      @relation(fields: [userId], references: [id])
+  userId       Int?
+  totalCents   Int
+  currency     String     @default("BDT")
+  status       OrderStatus @default(PENDING)
+  items        OrderItem[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model OrderItem {
+  id         Int     @id @default(autoincrement())
+  order      Order   @relation(fields: [orderId], references: [id])
+  orderId    Int
+  productId  Int
+  productName String
+  priceCents Int
+  quantity   Int
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FULFILLED
+  CANCELLED
+}
